@@ -77,11 +77,11 @@ O código dos trabalhos das cadeiras não é público.
   <img src="assets/titulo-ferramentas-light.svg" width="100%" alt="Ferramentas">
 </picture>
 
-| | |
-|---|---|
-| **Domino** | Python · Java · Bash |
-| **Uso** | HTML · CSS · JSON · YAML · Markdown · Git · Linux |
-| **A aprender** | C · C++ · SQL Server |
+<table>
+  <tr><td><b>Domino</b></td><td>Python · Java · Bash</td></tr>
+  <tr><td><b>Uso</b></td><td>HTML · CSS · JSON · YAML · Markdown · Git · Linux</td></tr>
+  <tr><td><b>A aprender</b></td><td>C · C++ · SQL Server</td></tr>
+</table>
 
 Português (nativo) e inglês (B1).
 

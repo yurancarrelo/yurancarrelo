@@ -36,8 +36,8 @@ def heading(theme, number, label):
     body = tile("star", 0, 6, 44, c)
     body += text_path(number, 62, 26, 13, MONO, c["soft"], tracking=2)
     body += text_path(label, 62, 49, 22, SERIF, c["ink"])
-    width = 1280
-    body += f'<rect x="330" y="33" width="{width - 330}" height="2" fill="{c["line"]}"/>'
+    width = 760
+    body += f'<rect x="250" y="33" width="{width - 250}" height="2" fill="{c["line"]}"/>'
     return svg(width, 56, body, c, label, bg=False)
 
 
