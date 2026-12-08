@@ -1,0 +1,4 @@
+-r requirements.txt
+# Only for the local preview and screenshots (ferramentas/). Uses the Chrome
+# already installed on the machine; no browser download.
+playwright==1.49.1

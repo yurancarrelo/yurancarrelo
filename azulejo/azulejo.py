@@ -80,7 +80,7 @@ def text_width(text, size, font_path, tracking=0.0):
     return sum(glyphs[cmap.get(ord(c), ".notdef")].width * scale + tracking for c in text) - tracking
 
 
-def text_path(text, x, y, size, font_path, fill, tracking=0.0, anchor="start"):
+def text_path(text, x, y, size, font_path, fill, tracking=0.0, anchor="start", attrs=""):
     """Return an SVG <path> drawing `text` with its baseline at (x, y)."""
     font, glyphs, cmap, upm = _font(font_path)
     scale = size / upm
@@ -94,7 +94,7 @@ def text_path(text, x, y, size, font_path, fill, tracking=0.0, anchor="start"):
         glyph = glyphs[cmap.get(ord(char), ".notdef")]
         glyph.draw(TransformPen(pen, (scale, 0, 0, -scale, cursor, y)))
         cursor += glyph.width * scale + tracking
-    return f'<path fill="{fill}" d="{pen.getCommands()}"/>'
+    return f'<path fill="{fill}"{attrs} d="{pen.getCommands()}"/>'
 
 
 # --- tiles (each drawn in a 100x100 box, then scaled) ----------------------
@@ -146,37 +146,69 @@ def _grid(c, gold_cell=4):
 MOTIFS = {"star": _star, "wave": _wave, "vault": _vault, "grid": _grid}
 
 
-def tile(motif, x, y, size, c, ghost=False, **kw):
-    scale = size / 100
-    if ghost:
-        inner = (f'<rect x="3" y="3" width="94" height="94" fill="none" stroke="{c["line"]}" stroke-width="2"/>'
-                 f'<circle cx="50" cy="50" r="3" fill="{c["line"]}"/>')
-    else:
-        inner = MOTIFS[motif](c, **kw)
-    return f'<g transform="translate({x} {y}) scale({scale:.4f})">{inner}</g>'
+
+def ghost(c):
+    """An empty place in the wall: outline and centre mark, no glaze."""
+    return (f'<rect x="3" y="3" width="94" height="94" fill="none" stroke="{c["line"]}" stroke-width="2"/>'
+            f'<circle cx="50" cy="50" r="3" fill="{c["line"]}"/>')
 
 
-def field(motif, x0, y0, cols, rows, size, c, seed=7, gap=4, fade=True):
-    """A grid of tiles that dissolves towards the left (when `fade`)."""
+def defs(c, *motifs):
+    """<defs> content: each motif once, as #name, plus #ghost. Tiles are then <use>d."""
+    out = "".join(f'<g id="{m}">{MOTIFS[m](c)}</g>' for m in motifs)
+    return out + f'<g id="ghost">{ghost(c)}</g>'
+
+
+def use(ref, cx, cy, size, attrs=""):
+    """Place the 100x100 drawing #ref centred on (cx, cy).
+
+    The <use> sits at the origin of its own group, so a CSS scale() on it grows
+    from the centre of the tile without needing transform-box.
+    """
+    return (f'<g transform="translate({cx:g} {cy:g}) scale({size / 100:g})">'
+            f'<use href="#{ref}" x="-50" y="-50"{attrs}/></g>')
+
+
+def tile(motif, x, y, size, c, ghost_=False, **kw):
+    """A tile drawn inline (used where a motif has per-tile variations)."""
+    inner = ghost(c) if ghost_ else MOTIFS[motif](c, **kw)
+    return f'<g transform="translate({x:g} {y:g}) scale({size / 100:g})">{inner}</g>'
+
+
+def field_states(cols, rows, seed=7, fade=True):
+    """Which places of a cols x rows wall hold a tile, a ghost or nothing.
+
+    The wall dissolves towards the left when `fade` is set. Returns
+    {(col, row): "full" | "ghost" | None}.
+    """
     rng = random.Random(seed)
-    out = []
+    states = {}
     for col in range(cols):
         presence = (col + 1) / cols if fade else 1.0
         for row in range(rows):
-            x, y = x0 + col * (size + gap), y0 + row * (size + gap)
             roll = rng.random()
-            kw = {"gold_cell": rng.randrange(9)} if motif == "grid" else {}
             if roll < presence ** 1.6:
-                out.append(tile(motif, x, y, size, c, **kw))
+                states[col, row] = "full"
             elif roll < presence ** 0.5:
-                out.append(tile(motif, x, y, size, c, ghost=True))
-    return "".join(out)
+                states[col, row] = "ghost"
+            else:
+                states[col, row] = None
+    return states
 
 
-def svg(width, height, body, c, title, bg=True):
+# Anyone who asks for less motion gets the finished drawing, standing still.
+REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+
+
+def svg(width, height, body, c, title, bg=True, css="", defs_=""):
+    """Wrap `body` in an <svg>. Without CSS support the drawing is the final state."""
+    label = f' role="img" aria-label="{title}"' if title else ' aria-hidden="true"'
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="{width}" height="{height}" role="img" aria-label="{title}">'
-        f'<title>{title}</title>' + (f'<rect width="{width}" height="{height}" fill="{c["bg"]}"/>' if bg else "")
+        f'width="{width}" height="{height}"{label}>'
+        + (f'<title>{title}</title>' if title else "")
+        + (f'<style>{css}{REDUCED}</style>' if css else "")
+        + (f'<defs>{defs_}</defs>' if defs_ else "")
+        + (f'<rect width="{width}" height="{height}" fill="{c["bg"]}"/>' if bg else "")
         + f'{body}</svg>\n'
     )
