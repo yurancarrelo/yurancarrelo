@@ -223,7 +223,7 @@ def heading(theme, number, label, delay):
 
 # --- project cards: the left half names the project, the right half shows it working --
 
-PX, PY, PW, PH = 392, 16, 212, 168     # the demo panel: one large tile
+PX, PY, PW, PH = 396, 16, 208, 168     # the demo panel: one large tile
 
 
 def panel(c):
