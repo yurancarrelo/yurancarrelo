@@ -1,9 +1,12 @@
-"""Generate every brand asset into marca/saida/. Run: python3 marca/gerar.py"""
+"""Generate every SVG used by the profile README into assets/.
+
+Run from the repository root: python3 azulejo/gerar.py
+"""
 from pathlib import Path
 
 from azulejo import MONO, SERIF, SERIF_IT, THEMES, field, svg, text_path, tile
 
-OUT = Path(__file__).parent / "saida"
+OUT = Path(__file__).resolve().parent.parent / "assets"
 OUT.mkdir(exist_ok=True)
 
 PROJECTS = {
@@ -69,11 +72,10 @@ def main():
     for theme in THEMES:
         (OUT / f"banner-{theme}.svg").write_text(banner(theme))
         (OUT / f"faixa-{theme}.svg").write_text(strip(theme))
-        for number, label in (("01", "Sobre mim"), ("02", "Projetos"), ("03", "Ferramentas"), ("04", "Contacto")):
+        for number, label in (("02", "Projetos"), ("03", "Ferramentas"), ("04", "Contacto")):
             slug = label.lower().replace(" ", "-")
             (OUT / f"titulo-{slug}-{theme}.svg").write_text(heading(theme, number, label))
         for key in PROJECTS:
-            (OUT / f"capa-{key}-{theme}.svg").write_text(cover(theme, key))
             (OUT / f"cartao-{key}-{theme}.svg").write_text(card(theme, key))
     print(sorted(p.name for p in OUT.iterdir()))
 

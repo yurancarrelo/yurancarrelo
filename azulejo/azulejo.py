@@ -4,17 +4,61 @@ Draws tile patterns and wordmarks as plain SVG (text converted to paths,
 so the result does not depend on fonts installed on the reader's machine).
 Standard library + fontTools only.
 """
+import os
 import random
+import shutil
+import subprocess
 from functools import lru_cache
+from pathlib import Path
 
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
-SERIF = "/usr/share/fonts/opentype/urw-base35/C059-Bold.otf"
-SERIF_IT = "/usr/share/fonts/opentype/urw-base35/C059-Italic.otf"
-MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-MONO_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+# Fonts are looked up by file name, never by a fixed absolute path.
+# Search order: $AZULEJO_FONTES, azulejo/fontes/, the usual system folders,
+# and finally fontconfig (fc-match). See azulejo/README.md.
+SERIF = "C059-Bold.otf"
+SERIF_IT = "C059-Italic.otf"
+MONO = "DejaVuSansMono.ttf"
+MONO_B = "DejaVuSansMono-Bold.ttf"
+
+_FAMILIES = {
+    SERIF: "C059:bold", SERIF_IT: "C059:italic",
+    MONO: "DejaVu Sans Mono", MONO_B: "DejaVu Sans Mono:bold",
+}
+_SYSTEM_DIRS = (
+    "/usr/share/fonts", "/usr/local/share/fonts", "~/.local/share/fonts", "~/.fonts",
+    "/Library/Fonts", "~/Library/Fonts", "/opt/homebrew/share/fonts",
+    "C:/Windows/Fonts",
+)
+
+
+@lru_cache(maxsize=None)
+def find_font(name):
+    """Return the path of the font file called `name`, wherever it is installed."""
+    candidates = []
+    if os.environ.get("AZULEJO_FONTES"):
+        candidates.append(Path(os.environ["AZULEJO_FONTES"]))
+    candidates.append(Path(__file__).parent / "fontes")
+    for folder in candidates:
+        if (folder / name).is_file():
+            return str(folder / name)
+    for folder in _SYSTEM_DIRS:
+        root = Path(folder).expanduser()
+        if root.is_dir():
+            for found in root.rglob(name):
+                return str(found)
+    if shutil.which("fc-match"):
+        found = subprocess.run(["fc-match", "-f", "%{file}", _FAMILIES.get(name, name)],
+                               capture_output=True, text=True).stdout.strip()
+        if Path(found).name == name:
+            return found
+    raise SystemExit(
+        f"Font file {name} not found. Install it (Debian/Ubuntu: "
+        "sudo apt install fonts-urw-base35 fonts-dejavu-core) or point "
+        "AZULEJO_FONTES at a folder that contains it."
+    )
 
 THEMES = {
     "light": dict(bg="#F6F3EC", ink="#10212B", blue="#1B4B8F", gold="#E8A917",
@@ -25,8 +69,8 @@ THEMES = {
 
 
 @lru_cache(maxsize=None)
-def _font(path):
-    font = TTFont(path)
+def _font(name):
+    font = TTFont(find_font(name))
     return font, font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
 
 
