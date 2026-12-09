@@ -125,8 +125,16 @@ def banner(theme, lang):
     pitch, size, x0, y0, cols, rows = 96, 92, 20, 22, 13, 3
     final = {(col + 6, row): state for (col, row), state in field_states(7, 3, seed=11).items()}
 
-    sweep_start, sweep_time, sweep_from, sweep_to, band = 1.55, 1.7, -340, 1500, 180
+    # The wall is laid again every `cycle` seconds: an image starts moving when it
+    # loads, which can be before anyone is looking at it, so one run is easy to miss.
+    # Every animation lasts one whole cycle and only its delay differs, which keeps
+    # all of them in step for ever. `hold` gives the page time to appear first.
+    cycle, hold = 30, 0.8
+    sweep_start, sweep_time, sweep_from, sweep_to, band = hold + 1.45, 1.7, -340, 1500, 180
     speed = (sweep_to - sweep_from) / sweep_time
+
+    def pc(seconds):
+        return f"{100 * seconds / cycle:.2f}%"
 
     body = text_path(t["banner_over"], 56, 96, 15, MONO, c["soft"], tracking=2.2)
     body += text_path("Yuran Carrelo", 52, 176, 78, SERIF, c["ink"], tracking=-1)
@@ -140,7 +148,7 @@ def banner(theme, lang):
         for row in range(rows):
             x, y = x0 + col * pitch, y0 + row * pitch
             cx, cy = x + size / 2, y + size / 2
-            lay = 0.10 + 0.075 * col + 0.06 * row
+            lay = hold + 0.075 * col + 0.06 * row
             # the moment the middle of the band of light is over this tile
             lift = sweep_start + (cx + 0.364 * cy - band / 2 - sweep_from) / speed
             state = final.get((col, row))
@@ -156,25 +164,38 @@ def banner(theme, lang):
                 body += (f'<g class="k" opacity="0" style="animation-delay:{lift:.2f}s">'
                          f'<rect x="{x - 2}" y="{y - 2}" width="{pitch}" height="{pitch}" fill="{c["bg"]}"/>'
                          + use("ghost", cx, cy, size) + '</g>')
-            body += use("star", cx, cy, size,
-                        f' class="x" opacity="0" style="animation-delay:{lay:.2f}s,{lift:.2f}s"')
+            # Two nested layers so that laying (inner) and lifting (outer) can each
+            # keep their own delay from one cycle to the next.
+            body += (f'<g transform="translate({cx:g} {cy:g}) scale({size / 100:g})">'
+                     f'<g class="o" style="animation-delay:{lift:.2f}s">'
+                     f'<use href="#star" x="-50" y="-50" class="x" opacity="0" '
+                     f'style="animation-delay:{lay:.2f}s"/></g></g>')
 
     body += (f'<g clip-path="url(#wall)"><g class="s" opacity="0"><rect x="0" y="-40" width="{band}" height="560" '
              'fill="url(#sheen)" transform="skewX(-20)"/></g></g>')
 
+    lift_ease = "cubic-bezier(.5,0,.75,.4)"
+    back, gone = 0.84 * cycle, 0.87 * cycle     # the wall is cleared again before the next run
+    assert sweep_start + sweep_time + 0.5 + gone < hold + cycle, "the wall is not clear in time"
     css = (
-        f".i{{animation:i .55s {EASE} both}}"
-        f".x{{animation:xi .55s {EASE} both,xo .5s cubic-bezier(.5,0,.75,.4) forwards}}"
-        ".k{animation:k .45s linear both}"
-        f".b{{animation:b .7s {EASE} 2.45s both}}"
-        f".s{{animation:s {sweep_time}s linear {sweep_start}s}}"
-        "@keyframes i{from{opacity:0;transform:scale(.8)}}"
-        "@keyframes xi{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}"
-        "@keyframes xo{from{opacity:1}to{opacity:0;transform:scale(.88)}}"
-        "@keyframes k{from{opacity:1}to{opacity:0}}"
-        "@keyframes b{from{transform:scaleX(0)}}"
-        f"@keyframes s{{from{{opacity:1;transform:translateX({sweep_from}px)}}"
-        f"to{{opacity:1;transform:translateX({sweep_to}px)}}}}"
+        f".i{{animation:i {cycle}s infinite both}}"
+        f".x{{animation:x {cycle}s infinite both}}"
+        f".o{{animation:o {cycle}s infinite}}"
+        f".k{{animation:k {cycle}s linear infinite both}}"
+        f".b{{animation:b {cycle}s {hold + 2.35:.2f}s infinite both}}"
+        f".s{{animation:s {cycle}s linear {sweep_start}s infinite}}"
+        f"@keyframes i{{0%{{opacity:0;transform:scale(.8);animation-timing-function:{EASE}}}"
+        f"{pc(.55)},{pc(back)}{{opacity:1;transform:none}}{pc(gone)},to{{opacity:0;transform:none}}}}"
+        f"@keyframes x{{0%{{opacity:0;transform:scale(.8);animation-timing-function:{EASE}}}"
+        f"{pc(.55)},50%{{opacity:1;transform:none}}50.01%,to{{opacity:0;transform:none}}}}"
+        f"@keyframes o{{0%{{opacity:1;transform:none;animation-timing-function:{lift_ease}}}"
+        f"{pc(.5)},60%{{opacity:0;transform:scale(.88)}}60.01%,to{{opacity:1;transform:none}}}}"
+        f"@keyframes k{{0%,{pc(gone)},to{{opacity:1}}{pc(.45)},{pc(back)}{{opacity:0}}}}"
+        f"@keyframes b{{0%{{transform:scaleX(0);animation-timing-function:{EASE}}}"
+        f"{pc(.7)},95%{{transform:scaleX(1)}}95.01%,to{{transform:scaleX(0)}}}}"
+        f"@keyframes s{{0%{{opacity:1;transform:translateX({sweep_from}px)}}"
+        f"{pc(sweep_time)}{{opacity:1;transform:translateX({sweep_to}px)}}"
+        f"{pc(sweep_time + .01)},to{{opacity:0;transform:translateX({sweep_to}px)}}}}"
     )
     d = defs(c, "star") + sheen_gradient(theme) + f'<clipPath id="wall">{clip}</clipPath>'
     return svg(1280, 332, body, c, t["banner_title"], css=css, defs_=d)

@@ -40,4 +40,4 @@ O GitHub mostra estes SVG como imagens: sem JavaScript, sem recursos externos, s
 
 1. O desenho sem animação é o desenho acabado. O que só existe durante a animação tem `opacity="0"` como atributo.
 2. `prefers-reduced-motion` desliga todas as animações.
-3. Só o banner corre uma vez. O resto são ciclos lentos, porque uma imagem começa a animar quando carrega e não quando se chega a ela.
+3. Tudo são ciclos, porque uma imagem começa a animar quando carrega e não quando se chega a ela. O banner espera 0,8 s, forma-se em 3,3 s e repete de 30 em 30 segundos (`cycle` e `hold` em `banner()`); o resto são ciclos lentos.
