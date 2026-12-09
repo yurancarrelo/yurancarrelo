@@ -1,0 +1,82 @@
+name: Estatísticas
+
+# Measures the numbers shown on the profile and redraws the SVG that shows them.
+#
+# - every Monday, and by hand (Actions > Estatísticas > Run workflow);
+# - when the generator changes on main;
+# - on pull requests it measures and draws but publishes nothing, which tests
+#   the whole path before a merge.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["azulejo/**", "requirements.txt", ".github/workflows/estatisticas.yml"]
+  pull_request:
+    paths: ["azulejo/**", "assets/**", "requirements.txt", ".github/workflows/estatisticas.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: estatisticas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    name: Medir e desenhar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fonts and tools the generator and the test suites need
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-urw-base35 fonts-dejavu-core rsync
+      - run: pip install -r requirements.txt
+      - name: The committed SVG files come out of the generator
+        run: |
+          python azulejo/gerar.py
+          git diff --stat --exit-code -- assets
+      - name: Measure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python azulejo/estatisticas.py
+      - name: Draw
+        run: python azulejo/gerar.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estatisticas
+          path: |
+            assets/
+            azulejo/dados/
+          retention-days: 7
+
+  publicar:
+    name: Guardar no repositório
+    needs: medir
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: estatisticas
+      - name: Commit if something changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets azulejo/dados
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Update the measured numbers"
+            git push
+          fi

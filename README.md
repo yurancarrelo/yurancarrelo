@@ -1,3 +1,5 @@
+<p align="right"><b>Português</b> · <a href="README.en.md">English</a></p>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
   <img src="assets/banner-light.svg" width="100%" alt="Yuran Carrelo. Engenharia Informática, Universidade de Aveiro. Automação, web e bases de dados. Python, Bash, Java, SQL.">
@@ -63,6 +65,13 @@ Três projetos pessoais, pequenos e acabados: com testes, integração contínua
   </tr>
 </table>
 
+<a href=".github/workflows/estatisticas.yml">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/estatisticas-dark.svg">
+    <img src="assets/estatisticas-light.svg" width="100%" alt="Números medidos automaticamente: testes a passar nos três projetos, projetos com o CI a passar e ligações do pulso com resposta.">
+  </picture>
+</a>
+
 ### Na universidade
 
 - **vp (vigia-pirata)**: comando em Bash, feito em Sistemas Operativos.
@@ -77,11 +86,10 @@ O código dos trabalhos das cadeiras não é público.
   <img src="assets/titulo-ferramentas-light.svg" width="100%" alt="Ferramentas">
 </picture>
 
-<table>
-  <tr><td><b>Domino</b></td><td>Python · Java · Bash</td></tr>
-  <tr><td><b>Uso</b></td><td>HTML · CSS · JSON · YAML · Markdown · Git · Linux</td></tr>
-  <tr><td><b>A aprender</b></td><td>C · C++ · SQL Server</td></tr>
-</table>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ferramentas-dark.svg">
+  <img src="assets/ferramentas-light.svg" width="100%" alt="Domino: Python, Java, Bash. Uso: HTML, CSS, JSON, YAML, Markdown, Git, Linux. A aprender: C, C++, SQL Server.">
+</picture>
 
 Português (nativo) e inglês (B1).
 
